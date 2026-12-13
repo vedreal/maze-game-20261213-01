@@ -1,16 +1,53 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// Emberdeep hand-in (Node 22, standard library only). The playable game lives in game/ as plain
+// static files a desktop browser loads offline: one canvas page plus its ES modules, every visual
+// drawn in code and every sound synthesized, so nothing is fetched and nothing is vendored beyond
+// the make.fun dossier library. This program copies game/ and screenshots/ beside it into /output
+// and writes /output/dossier.json exactly as buildDossier produces it, byte for byte, because the
+// gate rebuilds that file and compares. The metadata below is therefore only a human-readable
+// summary printed to the console after a successful hand-in; it never alters the dossier itself.
+//
+// The run being handed in: eight seeded lantern mazes across four palettes, a Sun Key to claim
+// before the Sun Door will open, a minimap that inks in as corridors are explored, gems placed to
+// reward detours, wardens patrolling the dark, and a HUD that always shows time, steps, gems,
+// hearts and score. Three descents trade maze size, warden pressure, lantern reach and scoring.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+
+const ENTRY = {
+  title: 'Emberdeep, the Lantern Maze',
+  premise: 'Carry one lantern through eight seeded mazes, claim each Sun Key, and reach its Sun Door before the clock dies.',
+  levels: 8,
+  descents: ['Wanderer: roomier light, gentler wardens', 'Delver: the intended descent', 'Nightmare: larger mazes, shorter light, richer score'],
+  controls: [
+    'WASD or arrow keys walk the corridors',
+    'Clicking a corridor walks the shortest known route there',
+    'Shift sprints while stamina lasts, H buys a hint arrow for 40 points',
+    'P pauses, R restarts the level, M toggles the synthesized sound',
+  ],
+  screenshotCaptions: {
+    '1-cover.jpg': 'Cover: mid-descent, lantern fog, explored minimap, key and door both in play',
+    '2-title.jpg': 'Title screen with the three descents and the best-runs table',
+    '3-frost.jpg': 'Frost Vault palette on a later, larger maze with gems already banked',
+    '4-win.jpg': 'Escape screen tallying time, steps, gems, explored share and score',
+  } as Record<string, string>,
+} as const;
+
+/** Console summary of what was handed in; the dossier bytes stay buildDossier's alone. */
+function describeHandIn(outDir: string): string {
+  const shots = readdirSync(join(outDir, 'screenshots'))
+    .filter((name) => !name.startsWith('.'))
+    .sort();
+  const lines = [
+    `${ENTRY.title}: ${ENTRY.premise}`,
+    `${ENTRY.levels} levels; descents: ${ENTRY.descents.join(' | ')}`,
+    `Controls: ${ENTRY.controls.join('; ')}.`,
+    `Screenshots handed in (${shots.length}, first is the cover):`,
+    ...shots.map((name) => `  ${name} - ${ENTRY.screenshotCaptions[name] ?? 'gameplay render'}`),
+  ];
+  return lines.join('\n');
+}
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
@@ -43,6 +80,7 @@ try {
     join(out, 'dossier.json'),
     buildDossier(out, caps),
   );
+  console.log(describeHandIn(out));
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
